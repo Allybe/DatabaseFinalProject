@@ -10,6 +10,9 @@ import io.netty.handler.codec.http.*;
 import io.netty.util.CharsetUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import tech.allydoes.web.GET.IndexHandler;
+import tech.allydoes.web.GET.StaticFileHandler;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +26,8 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
 
     public HttpServerHandler() {
         RequestHandler[] handlers = {
-
+                new IndexHandler(),
+                new StaticFileHandler("/js/app.js", "/web/js/app.js", "application/javascript; charset=utf-8"),
         };
         for (RequestHandler handler : handlers) {
             requestHandlers.put(handler.getRequestName().toLowerCase(), handler);
@@ -31,9 +35,13 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
     }
 
     public static ChannelFuture sendContent(String content, FullHttpRequest request, ChannelHandlerContext channelHandlerContext) {
+        return sendContent(content, "application/json; charset=utf-8", request, channelHandlerContext);
+    }
+
+    public static ChannelFuture sendContent(String content, String contentType, FullHttpRequest request, ChannelHandlerContext channelHandlerContext) {
         ByteBuf byteBuf = Unpooled.copiedBuffer(content, CharsetUtil.UTF_8);
         DefaultFullHttpResponse httpResponse = new DefaultFullHttpResponse(request.protocolVersion(), HttpResponseStatus.OK, byteBuf);
-        httpResponse.headers().set(CONTENT_TYPE, "application/json; charset=utf-8");
+        httpResponse.headers().set(CONTENT_TYPE, contentType);
         httpResponse.headers().set(CONTENT_LENGTH, byteBuf.readableBytes());
         return channelHandlerContext.writeAndFlush(httpResponse);
     }

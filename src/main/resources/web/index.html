@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skyward Airlines</title>
+
+    <!-- Tailwind CSS (browser build) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
+    <!-- Page scripts -->
+    <script src="/js/app.js" defer></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+<!-- Header -->
+<header class="bg-blue-950 text-white">
+    <div class="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between">
+        <a href="/" class="text-xl font-bold tracking-wide">
+            Skyward<span class="text-sky-300">Airlines</span>
+        </a>
+        <nav class="flex items-center gap-6 text-sm">
+            <a href="#" class="hidden sm:inline text-blue-100 hover:text-white">Book</a>
+            <a href="#" class="hidden sm:inline text-blue-100 hover:text-white">My Trips</a>
+            <a href="#" class="hidden sm:inline text-blue-100 hover:text-white">Flight Status</a>
+            <button id="openLogin" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
+                Log in
+            </button>
+        </nav>
+    </div>
+</header>
+
+<!-- Hero -->
+<section class="bg-gradient-to-br from-blue-900 to-sky-600 text-white text-center px-4 pt-16 pb-24">
+    <h1 class="text-3xl sm:text-4xl font-bold mb-2">Where are you headed next?</h1>
+    <p class="text-lg text-blue-100">Search flights, manage your bookings, and check in online.</p>
+</section>
+
+<!-- Flight search -->
+<section class="max-w-5xl mx-auto -mt-16 mb-10 px-4">
+    <form id="searchForm" class="bg-white rounded-xl shadow-lg p-6">
+        <h2 class="text-lg font-semibold mb-4">Find a flight</h2>
+
+        <div class="flex gap-6 mb-4 text-sm">
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="trip" value="round" checked> Round trip
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="trip" value="oneway"> One way
+            </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+            <div>
+                <label for="from" class="block text-xs font-semibold uppercase text-slate-500 mb-1">From</label>
+                <input id="from" type="text" placeholder="City or airport" required
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+                <label for="to" class="block text-xs font-semibold uppercase text-slate-500 mb-1">To</label>
+                <input id="to" type="text" placeholder="City or airport" required
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+                <label for="depart" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Depart</label>
+                <input id="depart" type="date" required
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div id="returnField">
+                <label for="return" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Return</label>
+                <input id="return" type="date"
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+                <label for="passengers" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Passengers</label>
+                <select id="passengers"
+                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <option>1</option><option>2</option><option>3</option>
+                    <option>4</option><option>5</option><option>6</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
+                    Search
+                </button>
+            </div>
+        </div>
+
+        <p id="searchMsg" class="mt-4 text-sm text-slate-500"></p>
+    </form>
+</section>
+
+<!-- Features -->
+<section class="max-w-5xl mx-auto mb-12 px-4 grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="bg-white rounded-xl shadow-sm p-5">
+        <h3 class="font-semibold text-blue-950 mb-1">Manage your trips</h3>
+        <p class="text-sm text-slate-500">Log in to view upcoming flights, change seats, or cancel a booking.</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm p-5">
+        <h3 class="font-semibold text-blue-950 mb-1">Check flight status</h3>
+        <p class="text-sm text-slate-500">See departure and arrival times for any flight.</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm p-5">
+        <h3 class="font-semibold text-blue-950 mb-1">Earn miles</h3>
+        <p class="text-sm text-slate-500">Members earn miles on every flight they book with us.</p>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="bg-blue-950 text-blue-200 text-center text-sm py-6">
+    &copy; 2026 Skyward Airlines &middot; CS425 Final Project
+</footer>
+
+<!-- Customer login modal -->
+<div id="loginOverlay" class="hidden fixed inset-0 z-10 bg-blue-950/60 items-center justify-center p-4" aria-hidden="true">
+    <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-sm p-8" role="dialog" aria-labelledby="loginTitle">
+        <button id="closeLogin" class="absolute top-3 right-4 text-2xl text-slate-400 hover:text-slate-600" aria-label="Close">&times;</button>
+
+        <h2 id="loginTitle" class="text-xl font-bold text-blue-950">Customer log in</h2>
+        <p class="text-sm text-slate-500 mb-5">Access your bookings and account.</p>
+
+        <form id="loginForm" novalidate>
+            <div class="mb-4">
+                <label for="email" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Email</label>
+                <input id="email" name="email" type="email" autocomplete="username" placeholder="you@example.com"
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="mb-4">
+                <label for="password" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password"
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="flex items-center justify-between text-sm mb-5">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="remember"> Remember me
+                </label>
+                <a href="#" class="text-sky-600 hover:underline">Forgot password?</a>
+            </div>
+            <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-md">
+                Log in
+            </button>
+            <p id="loginMsg" class="mt-4 text-sm min-h-5"></p>
+        </form>
+
+        <p class="text-center text-sm text-slate-500 mt-4">
+            New customer? <a href="#" class="text-sky-600 hover:underline">Create an account</a>
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

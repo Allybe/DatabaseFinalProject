@@ -12,7 +12,10 @@ import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import tech.allydoes.database.DatabaseManager;
 import tech.allydoes.web.HttpServerHandler;
+
+import java.sql.SQLException;
 
 public class Main {
     static Logger logger = LogManager.getLogger(Main.class);
@@ -21,7 +24,11 @@ public class Main {
         this.port = port;
     }
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) throws InterruptedException, SQLException {
+        // Create the database and its tables on first run, before accepting any requests.
+        DatabaseManager databaseManager = new DatabaseManager();
+        databaseManager.initializeDatabase();
+
         int port = Constants.PRODUCTION ? Constants.PROD_PORT : Constants.TEST_PORT;
         new Main(port).start();
     }
