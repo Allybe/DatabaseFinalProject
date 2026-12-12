@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flights - Skyward Airlines</title>
+
+    <!-- Tailwind CSS (browser build) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
+    <!-- Page scripts -->
+    <script src="/js/flights.js" defer></script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
+
+<!-- Header -->
+<header class="bg-blue-950 text-white">
+    <div class="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between">
+        <a href="/" class="text-xl font-bold tracking-wide">
+            Skyward<span class="text-sky-300">Airlines</span>
+        </a>
+        <nav class="flex items-center gap-6 text-sm">
+            <a href="/status" class="hidden sm:inline text-blue-100 hover:text-white">Flight Status</a>
+            <span class="text-blue-100">Hi, <span id="customerName" class="font-semibold text-white"></span></span>
+            <button id="logout" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
+                Log out
+            </button>
+        </nav>
+    </div>
+</header>
+
+<!-- Page title -->
+<section class="bg-gradient-to-br from-blue-900 to-sky-600 text-white px-4 py-10">
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-bold">Flights</h1>
+        <p class="text-blue-100 mt-1">Welcome back, <span id="customerFullName"></span>.</p>
+    </div>
+</section>
+
+<main class="w-full max-w-5xl mx-auto px-4 py-8">
+
+    <!-- Tabs -->
+    <div class="flex gap-6 border-b border-slate-200 mb-6">
+        <button class="tab-button pb-3 -mb-px border-b-2 font-semibold" data-tab="myFlights">My flights</button>
+        <button class="tab-button pb-3 -mb-px border-b-2 font-semibold" data-tab="book">Book a flight</button>
+    </div>
+
+    <!-- Tab: My flights (filled in by js/flights.js) -->
+    <div id="tab-myFlights" class="tab-panel">
+        <div id="flightsList" class="bg-white rounded-xl shadow-sm p-6 text-slate-500">
+            No flights to show yet.
+        </div>
+    </div>
+
+    <!-- Tab: Book a flight -->
+    <div id="tab-book" class="tab-panel hidden">
+        <form id="bookSearchForm" class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-lg font-semibold mb-4">Find a flight</h2>
+
+            <div class="flex gap-6 mb-4 text-sm">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="bookTrip" value="round" checked> Round trip
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="bookTrip" value="oneway"> One way
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+                <div>
+                    <label for="bookFrom" class="block text-xs font-semibold uppercase text-slate-500 mb-1">From</label>
+                    <input id="bookFrom" type="text" placeholder="City or airport" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                    <label for="bookTo" class="block text-xs font-semibold uppercase text-slate-500 mb-1">To</label>
+                    <input id="bookTo" type="text" placeholder="City or airport" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                    <label for="bookDepart" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Depart</label>
+                    <input id="bookDepart" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div id="bookReturnField">
+                    <label for="bookReturn" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Return</label>
+                    <input id="bookReturn" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                    <label for="bookClass" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Class</label>
+                    <select id="bookClass" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <option value="ECONOMY">Economy</option>
+                        <option value="FIRST">First</option>
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
+                        Search
+                    </button>
+                </div>
+            </div>
+
+            <p id="bookSearchMsg" class="mt-4 text-sm text-slate-500"></p>
+        </form>
+
+        <!-- Search results go here (filled in by js/flights.js) -->
+        <div id="bookResults" class="mt-6"></div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer class="mt-auto bg-blue-950 text-blue-200 text-center text-sm py-6">
+    &copy; 2026 Skyward Airlines &middot; CS425 Final Project
+</footer>
+
+</body>
+</html>

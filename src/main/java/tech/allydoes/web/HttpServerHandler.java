@@ -10,8 +10,13 @@ import io.netty.handler.codec.http.*;
 import io.netty.util.CharsetUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import tech.allydoes.database.DatabaseManager;
 import tech.allydoes.web.GET.IndexHandler;
+import tech.allydoes.web.GET.SessionHandler;
 import tech.allydoes.web.GET.StaticFileHandler;
+import tech.allydoes.web.POST.LoginHandler;
+import tech.allydoes.web.POST.LogoutHandler;
+import tech.allydoes.web.POST.RegisterHandler;
 
 import java.util.HashMap;
 import java.util.List;
@@ -24,10 +29,18 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
     private static final Logger LOGGER = LogManager.getLogger(HttpServerHandler.class);
     private final HashMap<String, RequestHandler> requestHandlers = new HashMap<>();
 
-    public HttpServerHandler() {
+    public HttpServerHandler(DatabaseManager databaseManager) {
         RequestHandler[] handlers = {
                 new IndexHandler(),
-                new StaticFileHandler("/js/app.js", "/web/js/app.js", "application/javascript; charset=utf-8"),
+                new StaticFileHandler("/js/index.js", "/web/js/index.js", "application/javascript; charset=utf-8"),
+                new RegisterHandler(databaseManager),
+                new LoginHandler(databaseManager),
+                new LogoutHandler(),
+                new SessionHandler(),
+                new StaticFileHandler("/flights", "/web/flights.html", "text/html; charset=utf-8"),
+                new StaticFileHandler("/js/flights.js", "/web/js/flights.js", "application/javascript; charset=utf-8"),
+                new StaticFileHandler("/status", "/web/status.html", "text/html; charset=utf-8"),
+                new StaticFileHandler("/js/status.js", "/web/js/status.js", "application/javascript; charset=utf-8"),
         };
         for (RequestHandler handler : handlers) {
             requestHandlers.put(handler.getRequestName().toLowerCase(), handler);
@@ -39,8 +52,18 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
     }
 
     public static ChannelFuture sendContent(String content, String contentType, FullHttpRequest request, ChannelHandlerContext channelHandlerContext) {
+        return sendContent(content, contentType, HttpResponseStatus.OK, request, channelHandlerContext);
+    }
+
+    public static ChannelFuture sendContent(String content, String contentType, HttpResponseStatus status, FullHttpRequest request, ChannelHandlerContext channelHandlerContext) {
+        return sendContent(content, contentType, status, EmptyHttpHeaders.INSTANCE, request, channelHandlerContext);
+    }
+
+    /** Same as above, plus extra response headers (e.g. Set-Cookie). */
+    public static ChannelFuture sendContent(String content, String contentType, HttpResponseStatus status, HttpHeaders extraHeaders, FullHttpRequest request, ChannelHandlerContext channelHandlerContext) {
         ByteBuf byteBuf = Unpooled.copiedBuffer(content, CharsetUtil.UTF_8);
-        DefaultFullHttpResponse httpResponse = new DefaultFullHttpResponse(request.protocolVersion(), HttpResponseStatus.OK, byteBuf);
+        DefaultFullHttpResponse httpResponse = new DefaultFullHttpResponse(request.protocolVersion(), status, byteBuf);
+        httpResponse.headers().add(extraHeaders);
         httpResponse.headers().set(CONTENT_TYPE, contentType);
         httpResponse.headers().set(CONTENT_LENGTH, byteBuf.readableBytes());
         return channelHandlerContext.writeAndFlush(httpResponse);
@@ -63,7 +86,14 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
         String path = request.uri().split("\\?", 15)[0].toLowerCase();
         RequestHandler requestHandler = requestHandlers.get(path);
         QueryStringDecoder queryStringDecoder = new QueryStringDecoder(request.uri());
-        Map<String, List<String>> params = queryStringDecoder.parameters();
+        Map<String, List<String>> params = new HashMap<>(queryStringDecoder.parameters());
+
+        // Form posts (e.g. jQuery's $.post) send their fields in the body, not the URL.
+        String contentType = request.headers().get(CONTENT_TYPE, "");
+        if (contentType.startsWith("application/x-www-form-urlencoded") && request.content().isReadable()) {
+            String body = request.content().toString(CharsetUtil.UTF_8);
+            params.putAll(new QueryStringDecoder(body, false).parameters());
+        }
 
         if (requestHandler != null && requestHandler.getRequestType().equalsIgnoreCase(request.method().name())) {
             if (!hasRequiredParameters(params, requestHandler.getRequiredParameters())) {

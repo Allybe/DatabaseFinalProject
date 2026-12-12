@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Status - Skyward Airlines</title>
+
+    <!-- Tailwind CSS (browser build) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
+    <!-- Page scripts -->
+    <script src="/js/status.js" defer></script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
+
+<!-- Header -->
+<header class="bg-blue-950 text-white">
+    <div class="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between">
+        <a href="/" class="text-xl font-bold tracking-wide">
+            Skyward<span class="text-sky-300">Airlines</span>
+        </a>
+        <nav class="flex items-center gap-6 text-sm">
+            <!-- /flights sends logged-out visitors to the login popup -->
+            <a href="/flights" class="hidden sm:inline text-blue-100 hover:text-white">My Trips</a>
+            <a href="/" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
+                Book a flight
+            </a>
+        </nav>
+    </div>
+</header>
+
+<!-- Page title -->
+<section class="bg-gradient-to-br from-blue-900 to-sky-600 text-white px-4 py-10">
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-3xl font-bold">Flight status</h1>
+        <p class="text-blue-100 mt-1">Check departure and arrival times for any flight.</p>
+    </div>
+</section>
+
+<main class="w-full max-w-5xl mx-auto px-4 py-8">
+    <form id="statusForm" class="bg-white rounded-xl shadow-lg p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div>
+                <label for="flightNumber" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Flight number</label>
+                <input id="flightNumber" type="text" placeholder="e.g. AA 123"
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+                <label for="flightDate" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Date</label>
+                <input id="flightDate" type="date"
+                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div>
+                <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
+                    Check status
+                </button>
+            </div>
+        </div>
+        <p id="statusMsg" class="mt-4 text-sm min-h-5"></p>
+    </form>
+
+    <!-- Status result goes here (filled in by js/status.js) -->
+    <div id="statusResult" class="mt-6"></div>
+</main>
+
+<!-- Footer -->
+<footer class="mt-auto bg-blue-950 text-blue-200 text-center text-sm py-6">
+    &copy; 2026 Skyward Airlines &middot; CS425 Final Project
+</footer>
+
+</body>
+</html>

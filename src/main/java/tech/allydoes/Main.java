@@ -20,8 +20,11 @@ import java.sql.SQLException;
 public class Main {
     static Logger logger = LogManager.getLogger(Main.class);
     public final int port;
-    public Main(int port) {
+    private final DatabaseManager databaseManager;
+
+    public Main(int port, DatabaseManager databaseManager) {
         this.port = port;
+        this.databaseManager = databaseManager;
     }
 
     public static void main(String[] args) throws InterruptedException, SQLException {
@@ -30,7 +33,7 @@ public class Main {
         databaseManager.initializeDatabase();
 
         int port = Constants.PRODUCTION ? Constants.PROD_PORT : Constants.TEST_PORT;
-        new Main(port).start();
+        new Main(port, databaseManager).start();
     }
 
     public void start() {
@@ -49,7 +52,7 @@ public class Main {
                             channelPipeline.addLast(new HttpResponseEncoder());
                             channelPipeline.addLast(new HttpRequestDecoder());
                             channelPipeline.addLast(new HttpObjectAggregator(1048576));
-                            channelPipeline.addLast(new HttpServerHandler());
+                            channelPipeline.addLast(new HttpServerHandler(databaseManager));
                         }
                     });
             Channel ch = serverBootstrap.bind(this.port).sync().channel();
