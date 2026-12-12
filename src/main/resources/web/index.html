@@ -10,6 +10,8 @@
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
     <!-- Page scripts -->
+    <script src="/js/cart.js" defer></script>
+    <script src="/js/search.js" defer></script>
     <script src="/js/index.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
@@ -23,6 +25,13 @@
         <nav class="flex items-center gap-6 text-sm">
             <a href="/flights" id="myTrips" class="hidden sm:inline text-blue-100 hover:text-white">My Trips</a>
             <a href="/status" class="hidden sm:inline text-blue-100 hover:text-white">Flight Status</a>
+            <button id="openCart" type="button" class="relative text-blue-100 hover:text-white" aria-label="Cart">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"></path>
+                </svg>
+                <span class="cart-count absolute -top-2 -right-2 bg-sky-500 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">0</span>
+            </button>
             <button id="openLogin" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
                 Log in
             </button>
@@ -41,33 +50,28 @@
     <form id="searchForm" class="bg-white rounded-xl shadow-lg p-6">
         <h2 class="text-lg font-semibold mb-4">Find a flight</h2>
 
-        <div class="flex gap-6 mb-4 text-sm">
-            <label class="flex items-center gap-2 cursor-pointer">
-                <input type="radio" name="trip" value="round" checked> Round trip
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-                <input type="radio" name="trip" value="oneway"> One way
-            </label>
-        </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
             <div>
                 <label for="from" class="block text-xs font-semibold uppercase text-slate-500 mb-1">From</label>
-                <input id="from" type="text" placeholder="City or airport" required
-                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <select id="from"
+                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <option value="">Loading airports...</option>
+                </select>
             </div>
             <div>
                 <label for="to" class="block text-xs font-semibold uppercase text-slate-500 mb-1">To</label>
-                <input id="to" type="text" placeholder="City or airport" required
+                <select id="to"
+                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <option value="">Loading airports...</option>
+                </select>
+            </div>
+            <div>
+                <label for="depart" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Earliest date</label>
+                <input id="depart" type="date"
                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
             </div>
             <div>
-                <label for="depart" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Depart</label>
-                <input id="depart" type="date" required
-                       class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
-            </div>
-            <div id="returnField">
-                <label for="return" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Return</label>
+                <label for="return" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Latest date</label>
                 <input id="return" type="date"
                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
             </div>
@@ -88,6 +92,9 @@
 
         <p id="searchMsg" class="mt-4 text-sm text-slate-500"></p>
     </form>
+
+    <!-- Search results (filled in by js/search.js) -->
+    <div id="searchResults" class="mt-6"></div>
 </section>
 
 <!-- Features (hidden by js/index.js when logged in) -->

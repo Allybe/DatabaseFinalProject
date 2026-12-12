@@ -206,16 +206,32 @@ $(function () {
 
     // ---------- Flight search ----------
 
-    // Hide the return date for one-way trips
-    $('input[name="trip"]').on('change', function () {
-        $('#returnField').toggleClass('invisible', $(this).val() === 'oneway');
+
+    // ---------- Cart ----------
+
+    Cart.bindCount('.cart-count');
+
+    // Checkout lives on the flights screen, which needs a login
+    $('#openCart').on('click', function () {
+        if (loggedIn) {
+            window.location.href = '/flights#checkout';
+        } else {
+            openModal($('#loginOverlay'));
+            showMessage($loginMsg, 'Log in to check out.', false);
+        }
     });
+
+    FlightSearch.loadAirports($('#from'), $('#to'));
+    FlightSearch.initDateRange($('#depart'), $('#return'));
 
     $('#searchForm').on('submit', function (e) {
         e.preventDefault();
 
-        // TODO: query the backend for flights once it exists, e.g.
-        // $.getJSON('/flights', { from, to, depart }).done(...);
-        $searchMsg.text('Flight search is not connected to the server yet.');
+        FlightSearch.search($('#from').val(), $('#to').val(), $('#depart').val(), $('#return').val(),
+            $('#searchResults'), $searchMsg, function (flight, from, to, $button) {
+                // Anyone can fill the cart; checking out needs a login
+                const added = Cart.add(flight, from, to);
+                $button.text(added ? 'Added \u2713' : 'In cart').prop('disabled', true).addClass('opacity-60');
+            });
     });
 });

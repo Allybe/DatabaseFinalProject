@@ -16,9 +16,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -91,6 +96,268 @@ public class DatabaseManager {
                 return id;
             }
         }
+    }
+
+    public record Airport(String iataCode, String displayName, String country, String state) {
+    }
+
+    public record Airline(String code, String displayName, String country) {
+    }
+
+    /** One flight search result. airline is null if the airline code isn't in the airline table. */
+    public record FlightResult(UUID id, int flightNumber, LocalDate flightDate,
+                               int firstClassCapacity, int economyClassCapacity,
+                               int firstClassPrice, int economyClassPrice,
+                               OffsetDateTime departureTime, OffsetDateTime arrivalTime,
+                               String airlineCode, Airline airline) {
+    }
+
+    /** Every airport, using Queries.GET_ALL_AIRPORTS. */
+    public List<Airport> getAllAirports() throws SQLException {
+        List<Airport> airports = new ArrayList<>();
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.GET_ALL_AIRPORTS);
+             ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                airports.add(new Airport(
+                        result.getString("iata_code"),
+                        result.getString("display_name"),
+                        result.getString("country"),
+                        result.getString("state")));
+            }
+        }
+        return airports;
+    }
+
+    /** One airline by code, using Queries.GET_AIRLINE. Returns null if there's no such airline. */
+    public Airline getAirline(String code) throws SQLException {
+        try (Connection connection = getConnection()) {
+            return getAirline(connection, code);
+        }
+    }
+
+    private Airline getAirline(Connection connection, String code) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(Queries.GET_AIRLINE)) {
+            statement.setString(1, code);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                return new Airline(
+                        result.getString("code"),
+                        result.getString("display_name"),
+                        result.getString("country"));
+            }
+        }
+    }
+
+    /**
+     * Flights from one airport to another, using Queries.GET_FLIGHTS_FROM_TO, with each flight's
+     * airline looked up through Queries.GET_AIRLINE. Each airline is only looked up once per search.
+     */
+    public List<FlightResult> searchFlights(String fromAirport, String toAirport) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.GET_FLIGHTS_FROM_TO)) {
+            statement.setString(1, fromAirport);
+            statement.setString(2, toAirport);
+            return readFlights(connection, statement);
+        }
+    }
+
+    /**
+     * Flights from one airport to another with flight_date in [startDate, endDateExclusive),
+     * using Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER. Sorted by departure time.
+     */
+    public List<FlightResult> searchFlights(String fromAirport, String toAirport,
+                                            LocalDate startDate, LocalDate endDateExclusive) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER)) {
+            statement.setString(1, fromAirport);
+            statement.setString(2, toAirport);
+            statement.setObject(3, startDate);
+            statement.setObject(4, endDateExclusive);
+            List<FlightResult> flights = readFlights(connection, statement);
+            flights.sort(Comparator.comparing(FlightResult::departureTime));
+            return flights;
+        }
+    }
+
+    /** Runs a flight query and turns each row into a FlightResult, looking each airline up once. */
+    private List<FlightResult> readFlights(Connection connection, PreparedStatement statement) throws SQLException {
+        List<FlightResult> flights = new ArrayList<>();
+        Map<String, Airline> airlines = new HashMap<>();
+        try (ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                String airlineCode = result.getString("airline_code");
+                if (!airlines.containsKey(airlineCode)) {
+                    airlines.put(airlineCode, getAirline(connection, airlineCode));
+                }
+                flights.add(new FlightResult(
+                        result.getObject("id", UUID.class),
+                        result.getInt("flight_number"),
+                        result.getObject("flight_date", LocalDate.class),
+                        result.getInt("first_class_capacity"),
+                        result.getInt("economy_class_capacity"),
+                        result.getInt("first_class_price"),
+                        result.getInt("economy_class_price"),
+                        result.getObject("departure_time", OffsetDateTime.class),
+                        result.getObject("arrival_time", OffsetDateTime.class),
+                        airlineCode,
+                        airlines.get(airlineCode)));
+            }
+        }
+        return flights;
+    }
+
+    public record Address(UUID id, String streetAddress, String city, String state, String country) {
+    }
+
+    /** A saved card. Only the last 4 digits ever leave the server (never the full number or the CVV). */
+    public record PaymentMethod(UUID id, String lastFour, LocalDate expirationDate, UUID billingAddress) {
+    }
+
+    /** Adds an address for the customer using Queries.ADD_ADDRESS. state may be null (non-US/Canada). */
+    public UUID addAddress(UUID customerId, String streetAddress, String city, String state, String country) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.ADD_ADDRESS, new String[] {"id"})) {
+            statement.setString(1, streetAddress);
+            statement.setString(2, city);
+            statement.setString(3, state);
+            statement.setString(4, country);
+            statement.setObject(5, customerId);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getObject(1, UUID.class);
+            }
+        }
+    }
+
+    /** The customer's addresses, using Queries.GET_ADDRESSES. */
+    public List<Address> getAddresses(UUID customerId) throws SQLException {
+        List<Address> addresses = new ArrayList<>();
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.GET_ADDRESSES)) {
+            statement.setObject(1, customerId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    addresses.add(new Address(
+                            result.getObject("id", UUID.class),
+                            result.getString("street_address"),
+                            result.getString("city"),
+                            result.getString("state"),
+                            result.getString("country")));
+                }
+            }
+        }
+        return addresses;
+    }
+
+    /**
+     * Changes one of the customer's addresses using Queries.UPDATE_ADDRESS. The query matches on both the
+     * address id and the customer id, so nobody can edit someone else's address by guessing its id.
+     * Returns false if no address matched (wrong id, or not this customer's).
+     */
+    public boolean updateAddress(UUID customerId, UUID addressId, String streetAddress, String city, String state,
+                                 String country) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.UPDATE_ADDRESS)) {
+            statement.setString(1, streetAddress);
+            statement.setString(2, city);
+            statement.setString(3, state);
+            statement.setString(4, country);
+            statement.setObject(5, addressId);
+            statement.setObject(6, customerId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Deletes one of the customer's addresses using Queries.DELETE_ADDRESS (same id + customer id check).
+     * Returns false if no address matched. Throws SQLException with SQLState 23503 if a saved card still
+     * uses it as its billing address (the billing_address_owned_by_customer foreign key).
+     */
+    public boolean deleteAddress(UUID customerId, UUID addressId) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.DELETE_ADDRESS)) {
+            statement.setObject(1, addressId);
+            statement.setObject(2, customerId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Adds a card using Queries.ADD_PAYMENT_METHOD. The billing address must be one of the customer's
+     * own addresses (the billing_address_owned_by_customer foreign key rejects anything else).
+     */
+    public UUID addPaymentMethod(UUID customerId, String cardNumber, String cvv, LocalDate expirationDate,
+                                 UUID billingAddressId) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.ADD_PAYMENT_METHOD, new String[] {"id"})) {
+            statement.setString(1, cardNumber);
+            statement.setString(2, cvv);
+            statement.setObject(3, expirationDate);
+            statement.setObject(4, billingAddressId);
+            statement.setObject(5, customerId);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getObject(1, UUID.class);
+            }
+        }
+    }
+
+    /**
+     * Replaces one of the customer's cards using Queries.UPDATE_PAYMENT_METHOD. Matches on both the card id
+     * and the customer id, so nobody can change someone else's card. Returns false if no card matched.
+     * Throws SQLException 23503 if the billing address isn't one of the customer's addresses.
+     */
+    public boolean updatePaymentMethod(UUID customerId, UUID paymentId, String cardNumber, String cvv,
+                                       LocalDate expirationDate, UUID billingAddressId) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.UPDATE_PAYMENT_METHOD)) {
+            statement.setString(1, cardNumber);
+            statement.setString(2, cvv);
+            statement.setObject(3, expirationDate);
+            statement.setObject(4, billingAddressId);
+            statement.setObject(5, paymentId);
+            statement.setObject(6, customerId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Deletes one of the customer's cards using Queries.DELETE_PAYMENT_METHOD (same id + customer id check).
+     * Returns false if no card matched. Throws SQLException 23503 if a booking was paid with it
+     * (the payment_owned_by_customer foreign key on bookings).
+     */
+    public boolean deletePaymentMethod(UUID customerId, UUID paymentId) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.DELETE_PAYMENT_METHOD)) {
+            statement.setObject(1, paymentId);
+            statement.setObject(2, customerId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    /** The customer's cards, using Queries.GET_USER_PAYMENT_METHOD, masked to the last 4 digits. */
+    public List<PaymentMethod> getPaymentMethods(UUID customerId) throws SQLException {
+        List<PaymentMethod> cards = new ArrayList<>();
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.GET_USER_PAYMENT_METHOD)) {
+            statement.setObject(1, customerId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    String number = result.getString("card_number");
+                    cards.add(new PaymentMethod(
+                            result.getObject("id", UUID.class),
+                            number.substring(Math.max(0, number.length() - 4)),
+                            result.getObject("expiration_date", LocalDate.class),
+                            result.getObject("billing_address", UUID.class)));
+                }
+            }
+        }
+        return cards;
     }
 
     /** The customer fields the app needs after a successful login. */

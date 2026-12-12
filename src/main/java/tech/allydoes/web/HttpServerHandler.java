@@ -11,6 +11,16 @@ import io.netty.util.CharsetUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import tech.allydoes.database.DatabaseManager;
+import tech.allydoes.web.GET.AddressesHandler;
+import tech.allydoes.web.GET.AirportsHandler;
+import tech.allydoes.web.GET.PaymentMethodsHandler;
+import tech.allydoes.web.POST.AddAddressHandler;
+import tech.allydoes.web.POST.DeleteAddressHandler;
+import tech.allydoes.web.POST.DeletePaymentMethodHandler;
+import tech.allydoes.web.POST.UpdatePaymentMethodHandler;
+import tech.allydoes.web.POST.UpdateAddressHandler;
+import tech.allydoes.web.POST.AddPaymentMethodHandler;
+import tech.allydoes.web.GET.FlightSearchHandler;
 import tech.allydoes.web.GET.IndexHandler;
 import tech.allydoes.web.GET.SessionHandler;
 import tech.allydoes.web.GET.StaticFileHandler;
@@ -37,8 +47,21 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
                 new LoginHandler(databaseManager),
                 new LogoutHandler(),
                 new SessionHandler(),
+                new AirportsHandler(databaseManager),
+                new FlightSearchHandler(databaseManager),
+                new AddressesHandler(databaseManager),
+                new AddAddressHandler(databaseManager),
+                new UpdateAddressHandler(databaseManager),
+                new DeleteAddressHandler(databaseManager),
+                new PaymentMethodsHandler(databaseManager),
+                new AddPaymentMethodHandler(databaseManager),
+                new UpdatePaymentMethodHandler(databaseManager),
+                new DeletePaymentMethodHandler(databaseManager),
+                new StaticFileHandler("/js/search.js", "/web/js/search.js", "application/javascript; charset=utf-8"),
+                new StaticFileHandler("/js/cart.js", "/web/js/cart.js", "application/javascript; charset=utf-8"),
                 new StaticFileHandler("/flights", "/web/flights.html", "text/html; charset=utf-8"),
                 new StaticFileHandler("/js/flights.js", "/web/js/flights.js", "application/javascript; charset=utf-8"),
+                new StaticFileHandler("/js/account.js", "/web/js/account.js", "application/javascript; charset=utf-8"),
                 new StaticFileHandler("/status", "/web/status.html", "text/html; charset=utf-8"),
                 new StaticFileHandler("/js/status.js", "/web/js/status.js", "application/javascript; charset=utf-8"),
         };
@@ -97,7 +120,9 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
 
         if (requestHandler != null && requestHandler.getRequestType().equalsIgnoreCase(request.method().name())) {
             if (!hasRequiredParameters(params, requestHandler.getRequiredParameters())) {
-                return channelHandlerContext.writeAndFlush(new DefaultFullHttpResponse(request.protocolVersion(), HttpResponseStatus.BAD_REQUEST));
+                LOGGER.info("Rejected {}: missing or empty field (got {})", path, params.keySet());
+                return sendContent("Please fill in every field.", "text/plain; charset=utf-8",
+                        HttpResponseStatus.BAD_REQUEST, request, channelHandlerContext);
             }
 
             return requestHandler.processRequest(channelHandlerContext, request, params);

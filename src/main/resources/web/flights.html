@@ -10,7 +10,10 @@
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
     <!-- Page scripts -->
+    <script src="/js/cart.js" defer></script>
+    <script src="/js/search.js" defer></script>
     <script src="/js/flights.js" defer></script>
+    <script src="/js/account.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
 
@@ -22,6 +25,13 @@
         </a>
         <nav class="flex items-center gap-6 text-sm">
             <a href="/status" class="hidden sm:inline text-blue-100 hover:text-white">Flight Status</a>
+            <button id="openCart" type="button" class="relative text-blue-100 hover:text-white" aria-label="Cart">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"></path>
+                </svg>
+                <span class="cart-count absolute -top-2 -right-2 bg-sky-500 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">0</span>
+            </button>
             <span class="text-blue-100">Hi, <span id="customerName" class="font-semibold text-white"></span></span>
             <button id="logout" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
                 Log out
@@ -44,6 +54,7 @@
     <div class="flex gap-6 border-b border-slate-200 mb-6">
         <button class="tab-button pb-3 -mb-px border-b-2 font-semibold" data-tab="myFlights">My flights</button>
         <button class="tab-button pb-3 -mb-px border-b-2 font-semibold" data-tab="book">Book a flight</button>
+        <button class="tab-button pb-3 -mb-px border-b-2 font-semibold" data-tab="account">Account</button>
     </div>
 
     <!-- Tab: My flights (filled in by js/flights.js) -->
@@ -58,38 +69,22 @@
         <form id="bookSearchForm" class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-lg font-semibold mb-4">Find a flight</h2>
 
-            <div class="flex gap-6 mb-4 text-sm">
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="bookTrip" value="round" checked> Round trip
-                </label>
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="bookTrip" value="oneway"> One way
-                </label>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                 <div>
                     <label for="bookFrom" class="block text-xs font-semibold uppercase text-slate-500 mb-1">From</label>
-                    <input id="bookFrom" type="text" placeholder="City or airport" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <select id="bookFrom" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"><option value="">Loading airports...</option></select>
                 </div>
                 <div>
                     <label for="bookTo" class="block text-xs font-semibold uppercase text-slate-500 mb-1">To</label>
-                    <input id="bookTo" type="text" placeholder="City or airport" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <select id="bookTo" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"><option value="">Loading airports...</option></select>
                 </div>
                 <div>
-                    <label for="bookDepart" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Depart</label>
+                    <label for="bookDepart" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Earliest date</label>
                     <input id="bookDepart" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
                 </div>
-                <div id="bookReturnField">
-                    <label for="bookReturn" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Return</label>
-                    <input id="bookReturn" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
-                </div>
                 <div>
-                    <label for="bookClass" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Class</label>
-                    <select id="bookClass" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
-                        <option value="ECONOMY">Economy</option>
-                        <option value="FIRST">First</option>
-                    </select>
+                    <label for="bookReturn" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Latest date</label>
+                    <input id="bookReturn" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
                 </div>
                 <div>
                     <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
@@ -104,12 +99,183 @@
         <!-- Search results go here (filled in by js/flights.js) -->
         <div id="bookResults" class="mt-6"></div>
     </div>
+
+    <!-- Tab: Account (filled in by js/account.js) -->
+    <div id="tab-account" class="tab-panel hidden">
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <h2 class="text-lg font-semibold mb-1">Your info</h2>
+            <p class="text-sm text-slate-600 mb-8"><span id="accountName"></span></p>
+
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold">Addresses</h2>
+                <button type="button" id="accountAddAddress" class="text-sm text-sky-600 hover:underline">+ Add an address</button>
+            </div>
+            <p id="accountMsg" class="text-sm min-h-5 mb-2"></p>
+            <ul id="accountAddresses" class="grid gap-3"></ul>
+
+            <!-- Add / edit form, reused for both -->
+            <form id="accountAddressForm" class="hidden border border-slate-200 rounded-lg p-4 mt-4">
+                <h3 id="accountFormTitle" class="font-semibold mb-3">New address</h3>
+                <input type="hidden" id="accountAddressId">
+                <div class="mb-3">
+                    <label for="accountStreet" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Street address</label>
+                    <input id="accountStreet" type="text" autocomplete="street-address" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-3">
+                    <div>
+                        <label for="accountCity" class="block text-xs font-semibold uppercase text-slate-500 mb-1">City</label>
+                        <input id="accountCity" type="text" autocomplete="address-level2" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label for="accountState" class="block text-xs font-semibold uppercase text-slate-500 mb-1">State</label>
+                        <input id="accountState" type="text" maxlength="2" placeholder="IL" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 uppercase">
+                    </div>
+                    <div>
+                        <label for="accountCountry" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Country</label>
+                        <input id="accountCountry" type="text" maxlength="3" placeholder="USA" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 uppercase">
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400 mb-3">State is only for US and Canadian addresses. Country is a 3-letter code (USA, CAN, GBR...).</p>
+                <div class="flex gap-2">
+                    <button type="submit" id="accountSave" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-md">Save</button>
+                    <button type="button" id="accountCancel" class="border border-slate-300 hover:bg-slate-50 text-sm font-semibold px-4 py-2 rounded-md">Cancel</button>
+                </div>
+                <p id="accountFormMsg" class="mt-2 text-sm min-h-5"></p>
+            </form>
+
+            <div class="flex items-center justify-between mt-10 mb-3">
+                <h2 class="text-lg font-semibold">Cards</h2>
+                <button type="button" id="accountAddCard" class="text-sm text-sky-600 hover:underline">+ Add a card</button>
+            </div>
+            <p id="cardsMsg" class="text-sm min-h-5 mb-2"></p>
+            <ul id="accountCards" class="grid gap-3"></ul>
+
+            <!-- Add / edit card form, reused for both -->
+            <form id="accountCardForm" class="hidden border border-slate-200 rounded-lg p-4 mt-4">
+                <h3 id="cardFormTitle" class="font-semibold mb-1">New card</h3>
+                <p id="cardFormHint" class="hidden text-xs text-slate-500 mb-3">For security, enter the full card number and CVV again.</p>
+                <input type="hidden" id="accountCardId">
+                <div class="mb-3 mt-2">
+                    <label for="accountCardNumber" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Card number</label>
+                    <input id="accountCardNumber" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="4111 1111 1111 1111" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label for="accountCardExpMonth" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Expires</label>
+                        <div class="flex gap-2">
+                            <select id="accountCardExpMonth" autocomplete="cc-exp-month" class="flex-1 border border-slate-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                            <select id="accountCardExpYear" autocomplete="cc-exp-year" class="flex-1 border border-slate-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="accountCardCvv" class="block text-xs font-semibold uppercase text-slate-500 mb-1">CVV</label>
+                        <input id="accountCardCvv" type="text" inputmode="numeric" maxlength="3" autocomplete="cc-csc" placeholder="123" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="accountCardAddress" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Billing address</label>
+                    <select id="accountCardAddress" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-md">Save</button>
+                    <button type="button" id="accountCardCancel" class="border border-slate-300 hover:bg-slate-50 text-sm font-semibold px-4 py-2 rounded-md">Cancel</button>
+                </div>
+                <p id="cardFormMsg" class="mt-2 text-sm min-h-5"></p>
+            </form>
+        </div>
+    </div>
 </main>
 
 <!-- Footer -->
 <footer class="mt-auto bg-blue-950 text-blue-200 text-center text-sm py-6">
     &copy; 2026 Skyward Airlines &middot; CS425 Final Project
 </footer>
+
+<!-- Checkout popup: everything in the cart becomes one booking (filled in by js/flights.js) -->
+<div id="bookingOverlay" class="hidden fixed inset-0 z-10 bg-blue-950/60 items-center justify-center p-4 overflow-y-auto" aria-hidden="true">
+    <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-lg p-8 my-8" role="dialog" aria-labelledby="bookingTitle">
+        <button id="closeBooking" class="absolute top-3 right-4 text-2xl text-slate-400 hover:text-slate-600" aria-label="Close">&times;</button>
+
+        <h2 id="bookingTitle" class="text-xl font-bold text-blue-950 mb-4">Checkout</h2>
+
+        <!-- Flights in the cart, each with its own class -->
+        <div id="cartItems" class="grid gap-3 mb-5"></div>
+
+        <div id="checkoutPayment">
+
+        <!-- Payment method -->
+        <label for="bookingCard" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Pay with</label>
+        <select id="bookingCard" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-2"></select>
+        <a href="#" id="toggleNewCard" class="text-sm text-sky-600 hover:underline">+ Add a new card</a>
+
+        <!-- New card -->
+        <div id="newCardForm" class="hidden border border-slate-200 rounded-lg p-4 mt-3">
+            <div class="mb-3">
+                <label for="newCardNumber" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Card number</label>
+                <input id="newCardNumber" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="4111 1111 1111 1111" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <div>
+                    <label for="newCardExpMonth" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Expires</label>
+                    <!-- Two dropdowns instead of <input type="month">, which Firefox and Safari show as a plain text box -->
+                    <div class="flex gap-2">
+                        <select id="newCardExpMonth" autocomplete="cc-exp-month" class="flex-1 border border-slate-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                        <select id="newCardExpYear" autocomplete="cc-exp-year" class="flex-1 border border-slate-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+                    </div>
+                </div>
+                <div>
+                    <label for="newCardCvv" class="block text-xs font-semibold uppercase text-slate-500 mb-1">CVV</label>
+                    <input id="newCardCvv" type="text" inputmode="numeric" maxlength="3" autocomplete="cc-csc" placeholder="123" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+            </div>
+            <label for="newCardAddress" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Billing address</label>
+            <select id="newCardAddress" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-2"></select>
+            <a href="#" id="toggleNewAddress" class="text-sm text-sky-600 hover:underline">+ Add a new address</a>
+
+            <!-- New address -->
+            <div id="newAddressForm" class="hidden border border-slate-200 rounded-lg p-4 mt-3">
+                <div class="mb-3">
+                    <label for="newStreet" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Street address</label>
+                    <input id="newStreet" type="text" autocomplete="street-address" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-3">
+                    <div>
+                        <label for="newCity" class="block text-xs font-semibold uppercase text-slate-500 mb-1">City</label>
+                        <input id="newCity" type="text" autocomplete="address-level2" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div>
+                        <label for="newState" class="block text-xs font-semibold uppercase text-slate-500 mb-1">State</label>
+                        <input id="newState" type="text" maxlength="2" placeholder="IL" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 uppercase">
+                    </div>
+                    <div>
+                        <label for="newCountry" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Country</label>
+                        <input id="newCountry" type="text" maxlength="3" placeholder="USA" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500 uppercase">
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400 mb-3">State is only for US and Canadian addresses. Country is a 3-letter code (USA, CAN, GBR...).</p>
+                <button type="button" id="saveAddress" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3 py-2 rounded-md">Save address</button>
+                <p id="addressMsg" class="mt-2 text-sm min-h-5"></p>
+            </div>
+
+            <button type="button" id="saveCard" class="mt-3 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3 py-2 rounded-md">Save card</button>
+            <p id="cardMsg" class="mt-2 text-sm min-h-5"></p>
+        </div>
+
+        </div>
+
+        <!-- Total + confirm -->
+        <div class="flex items-center justify-between border-t border-slate-200 mt-6 pt-4">
+            <div>
+                <p class="text-xs uppercase font-semibold text-slate-500">Total</p>
+                <p id="bookingTotal" class="text-2xl font-bold text-blue-950"></p>
+            </div>
+            <button type="button" id="confirmBooking" class="bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-md">
+                Confirm booking
+            </button>
+        </div>
+        <p id="bookingMsg" class="mt-3 text-sm min-h-5"></p>
+    </div>
+</div>
 
 </body>
 </html>
