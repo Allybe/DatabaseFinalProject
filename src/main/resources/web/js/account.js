@@ -1,4 +1,4 @@
-// Skyward Airlines - Account tab on the flights screen (jQuery): view, add, edit and remove addresses and cards.
+// Ally Airlines - Account tab on the flights screen (jQuery): view, add, edit and remove addresses and cards.
 // The server always takes the customer from the session cookie, so we only ever send address ids.
 
 $(function () {

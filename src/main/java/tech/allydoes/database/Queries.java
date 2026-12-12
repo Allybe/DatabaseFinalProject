@@ -18,6 +18,7 @@ public class Queries {
 
     public static final String GET_FLIGHTS_FROM_TO = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code FROM flight WHERE departing_airport_iata_code = ? AND arrival_airport_iata_code = ? LIMIT 10";
     public static final String GET_FLIGHTS_FROM_TO_BEFORE_AFTER = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code FROM flight WHERE departing_airport_iata_code = ? AND arrival_airport_iata_code = ? AND flight_date >= ? AND flight_date < ?";
+    public static final String GET_FLIGHTS_FROM_TO_BEFORE_AFTER_SORT_BY_PRICE = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code FROM flight WHERE departing_airport_iata_code = ? AND arrival_airport_iata_code = ? AND flight_date >= ? AND flight_date < ? ORDER BY economy_class_price, departure_time";
     public static final String GET_FLIGHT = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code, departing_airport_iata_code, arrival_airport_iata_code FROM flight WHERE id = ?";
     public static final String LOCK_FLIGHT = "SELECT id FROM flight WHERE id = ? FOR UPDATE";
 
@@ -27,6 +28,9 @@ public class Queries {
 
     public static final String GET_CUSTOMER_BOOKINGS = "SELECT id, customer_id, payment_id FROM bookings WHERE customer_id = ?";
     public static final String GET_BOOKINGS_FLIGHTS = "SELECT flight_id, class FROM booking_flights WHERE booking_id = ?";
+
+    public static final String GET_SOLD_FIRST_CLASS_SEATS_COUNT = "SELECT count(*) FROM booking_flights WHERE flight_id = ? AND class = 'FIRST'";
+    public static final String GET_SOLD_ECO_CLASS_SEATS_COUNT = "SELECT count(*) FROM booking_flights WHERE flight_id = ? AND class = 'ECONOMY'";
 
     public static final String CANCEL_BOOKING = "DELETE FROM bookings WHERE id = ? AND customer_id = ?";
 

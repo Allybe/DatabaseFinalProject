@@ -68,8 +68,6 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
                 new StaticFileHandler("/flights", "/web/flights.html", "text/html; charset=utf-8"),
                 new StaticFileHandler("/js/flights.js", "/web/js/flights.js", "application/javascript; charset=utf-8"),
                 new StaticFileHandler("/js/account.js", "/web/js/account.js", "application/javascript; charset=utf-8"),
-                new StaticFileHandler("/status", "/web/status.html", "text/html; charset=utf-8"),
-                new StaticFileHandler("/js/status.js", "/web/js/status.js", "application/javascript; charset=utf-8"),
         };
         for (RequestHandler handler : handlers) {
             requestHandlers.put(handler.getRequestName().toLowerCase(), handler);

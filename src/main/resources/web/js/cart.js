@@ -1,4 +1,4 @@
-// Skyward Airlines - cart (jQuery)
+// Ally Airlines - cart (jQuery)
 // Flights the customer wants to book together. Checkout turns the whole cart into ONE booking
 // (bookings row) with one booking_flights row per flight, paid with one card.
 // The cart lives in the browser (localStorage) so it survives page changes; nothing is held
@@ -31,9 +31,11 @@ window.Cart = (function () {
             arrival_time: flight.arrival_time,
             economy_class_price: flight.economy_class_price,
             first_class_price: flight.first_class_price,
+            economy_class_seats_left: flight.economy_class_seats_left,
+            first_class_seats_left: flight.first_class_seats_left,
             from: from,
             to: to,
-            seat_class: 'ECONOMY'   // matches booking_flights.class
+            seat_class: flight.economy_class_seats_left > 0 ? 'ECONOMY' : 'FIRST'   // matches booking_flights.class
         });
         save(items);
         return true;

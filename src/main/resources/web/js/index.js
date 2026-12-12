@@ -1,4 +1,4 @@
-// Skyward Airlines - page scripts (jQuery)
+// Ally Airlines - page scripts (jQuery)
 
 $(function () {
     const $loginMsg = $('#loginMsg');

@@ -109,7 +109,8 @@ public class DatabaseManager {
                                int firstClassCapacity, int economyClassCapacity,
                                int firstClassPrice, int economyClassPrice,
                                OffsetDateTime departureTime, OffsetDateTime arrivalTime,
-                               String airlineCode, Airline airline) {
+                               String airlineCode, Airline airline,
+                               int firstClassSeatsLeft, int economyClassSeatsLeft) {
     }
 
     /** Every airport, using Queries.GET_ALL_AIRPORTS. */
@@ -165,20 +166,35 @@ public class DatabaseManager {
     }
 
     /**
-     * Flights from one airport to another with flight_date in [startDate, endDateExclusive),
-     * using Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER. Sorted by departure time.
+     * Flights from one airport to another with flight_date in [startDate, endDateExclusive).
+     * sortByPrice: cheapest economy fare first (Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER_SORT_BY_PRICE, sorted
+     * by the ORDER BY in the query); otherwise Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER sorted by departure time.
      */
-    public List<FlightResult> searchFlights(String fromAirport, String toAirport,
-                                            LocalDate startDate, LocalDate endDateExclusive) throws SQLException {
+    public List<FlightResult> searchFlights(String fromAirport, String toAirport, LocalDate startDate,
+                                            LocalDate endDateExclusive, boolean sortByPrice) throws SQLException {
+        String query = sortByPrice ? Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER_SORT_BY_PRICE : Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER;
         try (Connection connection = getConnection();
-             PreparedStatement statement = connection.prepareStatement(Queries.GET_FLIGHTS_FROM_TO_BEFORE_AFTER)) {
+             PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, fromAirport);
             statement.setString(2, toAirport);
             statement.setObject(3, startDate);
             statement.setObject(4, endDateExclusive);
             List<FlightResult> flights = readFlights(connection, statement);
-            flights.sort(Comparator.comparing(FlightResult::departureTime));
+            if (!sortByPrice) {
+                flights.sort(Comparator.comparing(FlightResult::departureTime));
+            }
             return flights;
+        }
+    }
+
+    /** How many seats of one class are booked on a flight (query is GET_SOLD_FIRST_CLASS_SEATS_COUNT or _ECO_). */
+    private int countSoldSeats(Connection connection, String query, UUID flightId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setObject(1, flightId);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getInt(1);
+            }
         }
     }
 
@@ -203,7 +219,12 @@ public class DatabaseManager {
                         result.getObject("departure_time", OffsetDateTime.class),
                         result.getObject("arrival_time", OffsetDateTime.class),
                         airlineCode,
-                        airlines.get(airlineCode)));
+                        airlines.get(airlineCode),
+                        // seats left = capacity minus seats already sold (Queries.GET_SOLD_*_SEATS_COUNT)
+                        result.getInt("first_class_capacity")
+                                - countSoldSeats(connection, Queries.GET_SOLD_FIRST_CLASS_SEATS_COUNT, result.getObject("id", UUID.class)),
+                        result.getInt("economy_class_capacity")
+                                - countSoldSeats(connection, Queries.GET_SOLD_ECO_CLASS_SEATS_COUNT, result.getObject("id", UUID.class))));
             }
         }
         return flights;
@@ -643,7 +664,8 @@ public class DatabaseManager {
                         result.getObject("departure_time", OffsetDateTime.class),
                         result.getObject("arrival_time", OffsetDateTime.class),
                         airlineCode,
-                        getAirline(connection, airlineCode));
+                        getAirline(connection, airlineCode),
+                        -1, -1);   // seats left aren't needed for a booked flight
                 return new BookedFlight(flight, result.getString("departing_airport_iata_code"),
                         result.getString("arrival_airport_iata_code"), seatClass);
             }

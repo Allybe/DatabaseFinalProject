@@ -1,4 +1,4 @@
-// Skyward Airlines - flights screen (jQuery)
+// Ally Airlines - flights screen (jQuery)
 
 $(function () {
     // Ask the server who is logged in (it reads the HttpOnly session cookie set by POST /login).
@@ -49,12 +49,118 @@ $(function () {
     FlightSearch.loadAirports($('#bookFrom'), $('#bookTo'));
     FlightSearch.initDateRange($('#bookDepart'), $('#bookReturn'));
 
+    // Re-run the search when the sort changes, if there are results showing
+    $('#bookSort').on('change', function () {
+        if ($('#bookResults').children().length) $('#bookSearchForm').trigger('submit');
+    });
+
+    /** YYYY-MM-DD plus a number of days (noon avoids daylight saving shifts). */
+    function addDays(isoDate, days) {
+        const date = new Date(isoDate + 'T12:00:00');
+        date.setDate(date.getDate() + days);
+        return date.toLocaleDateString('en-CA');   // en-CA formats as YYYY-MM-DD
+    }
+
+    // How long after landing the return can leave: at least 2 hours, at most 14 days
+    const RETURN_MIN_GAP_MS = 2 * 60 * 60 * 1000;
+    const RETURN_WINDOW_DAYS = 14;
+
     $('#bookSearchForm').on('submit', function (e) {
         e.preventDefault();
+        const from = $('#bookFrom').val();
+        const to = $('#bookTo').val();
+        const earliest = $('#bookDepart').val();
+        const latest = $('#bookReturn').val();
+        const sort = $('#bookSort').val();
 
-        FlightSearch.search($('#bookFrom').val(), $('#bookTo').val(), $('#bookDepart').val(), $('#bookReturn').val(),
-            $('#bookResults'), $('#bookSearchMsg'), addToCart);
+        // One search the other way (to -> from, cheapest first) covering every possible return date;
+        // each outbound card then picks the cheapest one that fits after it lands
+        const returns = from && to && from !== to && earliest && latest && latest >= earliest
+            ? $.getJSON('/flights/search', { from: to, to: from, start: earliest, end: addDays(latest, RETURN_WINDOW_DAYS), sort: 'price' })
+            : $.Deferred().reject();
+
+        FlightSearch.search(from, to, earliest, latest, $('#bookResults'), $('#bookSearchMsg'), addToCart, sort,
+            function (outbound, $card) { addReturnButtons(outbound, from, to, $card, returns); });
     });
+
+    /** Cheapest bookable return that leaves 2h-14 days after the outbound lands, or undefined. */
+    function cheapestReturn(outbound, returnFlights) {
+        const landed = new Date(outbound.arrival_time).getTime();
+        return returnFlights.find(function (r) {   // already sorted cheapest first
+            const leaves = new Date(r.departure_time).getTime();
+            return leaves >= landed + RETURN_MIN_GAP_MS
+                && leaves <= landed + RETURN_WINDOW_DAYS * 86400000
+                && r.economy_class_seats_left > 0;
+        });
+    }
+
+    /** "Add cheapest return flight ($xxx)" + an info button, under an outbound card. */
+    function addReturnButtons(outbound, from, to, $card, returns) {
+        const $row = $('<div>', { class: 'basis-full flex flex-wrap items-center justify-end gap-3 text-sm' })
+            .append($('<span>', { class: 'text-slate-400' }).text('Finding the cheapest return...'));
+        $card.append($row);
+
+        returns.done(function (returnFlights) {
+            const back = cheapestReturn(outbound, returnFlights);
+            $row.empty();
+            if (!back) {
+                $row.append($('<span>', { class: 'text-slate-400' }).text('No return flight within ' + RETURN_WINDOW_DAYS + ' days'));
+                return;
+            }
+            const $add = $('<button>', { type: 'button', class: 'border border-sky-600 text-sky-700 hover:bg-sky-50 font-semibold px-3 py-1.5 rounded-md' })
+                .text('Add cheapest return flight (' + FlightSearch.money.format(back.economy_class_price) + ', '
+                    + FlightSearch.dateFormat.format(new Date(back.departure_time)) + ')')
+                .on('click', function () {
+                    // The return only makes sense with the outbound, so both go in the cart
+                    Cart.add(outbound, from, to);
+                    Cart.add(back, to, from);
+                    $card.find('button').first().text('In cart').prop('disabled', true).addClass('opacity-60');
+                    $add.text('Return added \u2713').prop('disabled', true).addClass('opacity-60');
+                });
+            const $infoButton = $('<button>', { type: 'button', class: 'w-8 h-8 rounded-full border border-slate-300 text-slate-600 hover:bg-slate-50 font-bold', 'aria-label': 'Return flight info', title: 'Return flight info' })
+                .text('i')
+                .on('click', function () { showFlightInfo(back, to, from); });
+            $row.append($add, $infoButton);
+        }).fail(function () {
+            $row.empty().append($('<span>', { class: 'text-slate-400' }).text('Could not look up return flights'));
+        });
+    }
+
+    // ---------- Flight info popup ----------
+
+    const $info = $('#flightInfoOverlay');
+
+    function showFlightInfo(flight, from, to) {
+        const departs = new Date(flight.departure_time);
+        const arrives = new Date(flight.arrival_time);
+        $('#flightInfoTitle').text(flight.airline_name + ' ' + flight.airline_code + ' ' + flight.flight_number);
+        $('#flightInfoSubtitle').text(from + ' \u2192 ' + to + ' \u00b7 ' + FlightSearch.dateFormat.format(departs));
+        const rows = [
+            ['Departs', FlightSearch.timeFormat.format(departs) + ' from ' + from],
+            ['Arrives', FlightSearch.timeFormat.format(arrives) + ' at ' + to
+                + (arrives.toDateString() !== departs.toDateString() ? ' (' + FlightSearch.dateFormat.format(arrives) + ')' : '')],
+            ['Flight time', FlightSearch.formatDuration(arrives - departs)],
+            ['Airline', flight.airline_name + ' (' + flight.airline_code + ')'],
+            ['Economy', FlightSearch.money.format(flight.economy_class_price) + ' \u00b7 ' + flight.economy_class_seats_left + ' of ' + flight.economy_class_capacity + ' seats left'],
+            ['First class', FlightSearch.money.format(flight.first_class_price) + ' \u00b7 ' + flight.first_class_seats_left + ' of ' + flight.first_class_capacity + ' seats left']
+        ];
+        const $details = $('#flightInfoDetails').empty();
+        rows.forEach(function (row) {
+            $details.append(
+                $('<dt>', { class: 'text-xs font-semibold uppercase text-slate-500' }).text(row[0]),
+                $('<dd>').text(row[1])
+            );
+        });
+        $info.removeClass('hidden').addClass('flex').attr('aria-hidden', 'false');
+    }
+
+    function closeFlightInfo() {
+        $info.removeClass('flex').addClass('hidden').attr('aria-hidden', 'true');
+    }
+
+    $('#closeFlightInfo').on('click', closeFlightInfo);
+    $info.on('click', function (e) { if (e.target === this) closeFlightInfo(); });
+    $(document).on('keydown', function (e) { if (e.key === 'Escape') closeFlightInfo(); });
 
     // ---------- Cart ----------
 
@@ -116,8 +222,11 @@ $(function () {
             const departs = new Date(item.departure_time);
             const arrives = new Date(item.arrival_time);
             const $class = $('<select>', { class: 'border border-slate-300 rounded-md px-2 py-1 text-sm' }).append(
-                $('<option>', { value: 'ECONOMY', text: 'Economy ' + FlightSearch.money.format(item.economy_class_price) }),
-                $('<option>', { value: 'FIRST', text: 'First ' + FlightSearch.money.format(item.first_class_price) })
+                // A class with no seats left can't be picked (older cart items have no count: allow them, the server checks)
+                $('<option>', { value: 'ECONOMY', text: 'Economy ' + FlightSearch.money.format(item.economy_class_price)
+                    + (item.economy_class_seats_left === 0 ? ' (sold out)' : ''), disabled: item.economy_class_seats_left === 0 }),
+                $('<option>', { value: 'FIRST', text: 'First ' + FlightSearch.money.format(item.first_class_price)
+                    + (item.first_class_seats_left === 0 ? ' (sold out)' : ''), disabled: item.first_class_seats_left === 0 })
             ).val(item.seat_class).on('change', function () {
                 Cart.setClass(item.id, $(this).val());
                 renderCart();

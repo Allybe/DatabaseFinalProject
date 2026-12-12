@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 /**
  * GET /flights/search?from=ORD&to=LHR                          (any date, up to 10 flights)
  * GET /flights/search?from=ORD&to=LHR&start=2026-12-12&end=2026-12-19   (departing on those dates, end included)
+ * Add &sort=price to get the cheapest economy fares first (dates required).
  * 200 + [{id, flight_number, flight_date, departure_time, arrival_time, first_class_price, economy_class_price,
  *         first_class_capacity, economy_class_capacity, airline_code, airline_name}] (empty array if nothing matches).
  * Times are ISO-8601 with offset (e.g. 2026-12-15T18:05Z) so the browser can show them in local time.
@@ -54,6 +55,8 @@ public class FlightSearchHandler implements RequestHandler {
         }
 
         // Optional date range: both or neither
+        // Optional sort=price: cheapest economy fare first. Anything else (or none): by departure time.
+        boolean sortByPrice = parameters.containsKey("sort") && parameters.get("sort").getFirst().trim().equalsIgnoreCase("price");
         LocalDate start = null;
         LocalDate end = null;
         boolean hasStart = parameters.containsKey("start");
@@ -80,7 +83,7 @@ public class FlightSearchHandler implements RequestHandler {
             // The query's end date is exclusive (flight_date < ?), so add a day to include the last date
             List<FlightResult> flights = start == null
                     ? databaseManager.searchFlights(from, to)
-                    : databaseManager.searchFlights(from, to, start, end.plusDays(1));
+                    : databaseManager.searchFlights(from, to, start, end.plusDays(1), sortByPrice);
 
             JsonArray body = new JsonArray();
             for (FlightResult flight : flights) {
@@ -94,6 +97,8 @@ public class FlightSearchHandler implements RequestHandler {
                 json.addProperty("economy_class_price", flight.economyClassPrice());
                 json.addProperty("first_class_capacity", flight.firstClassCapacity());
                 json.addProperty("economy_class_capacity", flight.economyClassCapacity());
+                json.addProperty("first_class_seats_left", flight.firstClassSeatsLeft());
+                json.addProperty("economy_class_seats_left", flight.economyClassSeatsLeft());
                 json.addProperty("airline_code", flight.airlineCode());
                 json.addProperty("airline_name", flight.airline() != null ? flight.airline().displayName() : flight.airlineCode());
                 body.add(json);

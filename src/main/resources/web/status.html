@@ -3,10 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Flight Status - Skyward Airlines</title>
+    <title>Flight Status - Ally Airlines</title>
 
     <!-- Tailwind CSS (browser build) -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Work Sans from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Make Tailwind's font-sans (used on <body>) Work Sans -->
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+        }
+    </style>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
     <!-- Page scripts -->
@@ -18,7 +28,7 @@
 <header class="bg-blue-950 text-white">
     <div class="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between">
         <a href="/" class="text-xl font-bold tracking-wide">
-            Skyward<span class="text-sky-300">Airlines</span>
+            Ally<span class="text-sky-300">Airlines</span>
         </a>
         <nav class="flex items-center gap-6 text-sm">
             <!-- /flights sends logged-out visitors to the login popup -->
@@ -66,7 +76,7 @@
 
 <!-- Footer -->
 <footer class="mt-auto bg-blue-950 text-blue-200 text-center text-sm py-6">
-    &copy; 2026 Skyward Airlines &middot; CS425 Final Project
+    &copy; 2026 Ally Airlines &middot; CS425 Final Project
 </footer>
 
 </body>

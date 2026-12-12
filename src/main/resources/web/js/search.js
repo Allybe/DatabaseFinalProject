@@ -1,7 +1,9 @@
-// Skyward Airlines - flight search shared by the homepage and the Book a flight tab (jQuery)
+// Ally Airlines - flight search shared by the homepage and the Book a flight tab (jQuery)
 // Usage: FlightSearch.loadAirports($('#from'), $('#to'))
 //        FlightSearch.initDateRange($('#earliest'), $('#latest'))
-//        FlightSearch.search(from, to, earliestDate, latestDate, $results, $message, onBook)
+//        FlightSearch.search(from, to, earliestDate, latestDate, $results, $message, onBook, sort)
+//        sort is optional: 'price' = cheapest economy first, otherwise by departure time
+//        decorate(flight, $card) is optional: adds extra buttons to each bookable card
 //        onBook(flight, from, to) is optional: when given, upcoming flights get an "Add to cart" button that calls it
 
 window.FlightSearch = (function () {
@@ -43,9 +45,11 @@ window.FlightSearch = (function () {
     /**
      * One flight card. Built with .text() so database values can't inject HTML.
      * options.showPrices (default true): false hides prices and seat counts (used by My flights).
+     * options.decorate(flight, $card): optional, called with each bookable card to add more buttons.
      */
     function renderFlight(flight, from, to, onBook, options) {
         const showPrices = !options || options.showPrices !== false;
+        const soldOut = flight.economy_class_seats_left <= 0 && flight.first_class_seats_left <= 0;
         const departs = new Date(flight.departure_time);
         const arrives = new Date(flight.arrival_time);
         const daysLater = Math.round((new Date(arrives).setHours(0, 0, 0, 0) - new Date(departs).setHours(0, 0, 0, 0)) / 86400000);
@@ -98,19 +102,22 @@ window.FlightSearch = (function () {
                 $('<span>', { class: 'text-slate-500' }).text('First '),
                 $('<span>', { class: 'font-semibold' }).text(money.format(flight.first_class_price))
             ),
-            $('<p>', { class: 'text-xs text-slate-400 mt-1' }).text(flight.economy_class_capacity + ' economy \u00b7 ' + flight.first_class_capacity + ' first seats')
+            $('<p>', { class: 'text-xs mt-1 ' + (soldOut ? 'text-red-600 font-semibold' : 'text-slate-400') }).text(soldOut
+                ? 'Sold out'
+                : flight.economy_class_seats_left + ' economy \u00b7 ' + flight.first_class_seats_left + ' first seats left')
         );
 
         const $card = $('<div>', { class: 'bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4' + (status === 'Landed' ? ' opacity-70' : '') })
             .append($airline, $times, showPrices ? $prices : null);
 
-        // Only flights that haven't taken off yet can be booked
-        if (onBook && status === 'Scheduled') {
+        // Only flights that haven't taken off yet and still have a seat can be booked
+        if (onBook && status === 'Scheduled' && !soldOut) {
             $card.append(
                 $('<button>', { type: 'button', class: 'bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md' })
                     .text('Add to cart')
                     .on('click', function () { onBook(flight, from, to, $(this)); })
             );
+            if (options && options.decorate) options.decorate(flight, $card);
         }
         return $card;
     }
@@ -140,7 +147,7 @@ window.FlightSearch = (function () {
     const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
     /** Calls GET /flights/search and shows each flight with its airline, date, times, prices and seats. */
-    function search(from, to, earliest, latest, $results, $message, onBook) {
+    function search(from, to, earliest, latest, $results, $message, onBook, sort, decorate) {
         $results.empty();
         $message.removeClass('text-red-600');
 
@@ -167,7 +174,7 @@ window.FlightSearch = (function () {
 
         $message.text('Searching...');
 
-        $.getJSON('/flights/search', { from: from, to: to, start: earliest, end: latest })
+        $.getJSON('/flights/search', Object.assign({ from: from, to: to, start: earliest, end: latest }, sort === 'price' ? { sort: 'price' } : {}))
             .done(function (flights) {
                 if (flights.length === 0) {
                     $message.text('No flights from ' + from + ' to ' + to + ' between ' + range + '.');
@@ -177,7 +184,7 @@ window.FlightSearch = (function () {
 
                 const $list = $('<div>', { class: 'grid gap-3' });
                 flights.forEach(function (flight) {
-                    $list.append(renderFlight(flight, from, to, onBook));
+                    $list.append(renderFlight(flight, from, to, onBook, { decorate: decorate }));
                 });
                 $results.append($list);
             })

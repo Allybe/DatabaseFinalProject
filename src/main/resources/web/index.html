@@ -3,10 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skyward Airlines</title>
+    <title>Ally Airlines</title>
 
     <!-- Tailwind CSS (browser build) -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Work Sans from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Make Tailwind's font-sans (used on <body>) Work Sans -->
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+        }
+    </style>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
     <!-- Page scripts -->
@@ -20,11 +30,10 @@
 <header class="bg-blue-950 text-white">
     <div class="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between">
         <a href="/" class="text-xl font-bold tracking-wide">
-            Skyward<span class="text-sky-300">Airlines</span>
+            Ally<span class="text-sky-300">Airlines</span>
         </a>
         <nav class="flex items-center gap-6 text-sm">
             <a href="/flights" id="myTrips" class="hidden sm:inline text-blue-100 hover:text-white">My Trips</a>
-            <a href="/status" class="hidden sm:inline text-blue-100 hover:text-white">Flight Status</a>
             <button id="openCart" type="button" class="relative text-blue-100 hover:text-white" aria-label="Cart">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
@@ -42,7 +51,7 @@
 <!-- Hero -->
 <section class="bg-gradient-to-br from-blue-900 to-sky-600 text-white text-center px-4 pt-16 pb-24">
     <h1 class="text-3xl sm:text-4xl font-bold mb-2">Where are you headed next?</h1>
-    <p class="text-lg text-blue-100">Search flights, manage your bookings, and check in online.</p>
+    <p class="text-lg text-blue-100">Search flights, book round trips, and manage your bookings.</p>
 </section>
 
 <!-- Flight search -->
@@ -50,7 +59,7 @@
     <form id="searchForm" class="bg-white rounded-xl shadow-lg p-6">
         <h2 class="text-lg font-semibold mb-4">Find a flight</h2>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
             <div>
                 <label for="from" class="block text-xs font-semibold uppercase text-slate-500 mb-1">From</label>
                 <select id="from"
@@ -76,14 +85,6 @@
                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
             </div>
             <div>
-                <label for="passengers" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Passengers</label>
-                <select id="passengers"
-                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    <option>1</option><option>2</option><option>3</option>
-                    <option>4</option><option>5</option><option>6</option>
-                </select>
-            </div>
-            <div>
                 <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">
                     Search
                 </button>
@@ -101,17 +102,17 @@
 <section id="features" class="w-full max-w-5xl mx-auto mb-12 px-4 grid grid-cols-1 md:grid-cols-2 gap-5">
     <div class="bg-white rounded-xl shadow-sm p-5">
         <h3 class="font-semibold text-blue-950 mb-1">Manage your trips</h3>
-        <p class="text-sm text-slate-500">Log in to view upcoming flights, change seats, or cancel a booking.</p>
+        <p class="text-sm text-slate-500">Log in to see your upcoming flights, manage your cards and addresses, or cancel a booking.</p>
     </div>
     <div class="bg-white rounded-xl shadow-sm p-5">
-        <h3 class="font-semibold text-blue-950 mb-1">Check flight status</h3>
-        <p class="text-sm text-slate-500">See departure and arrival times for any flight.</p>
+        <h3 class="font-semibold text-blue-950 mb-1">Round trips made easy</h3>
+        <p class="text-sm text-slate-500">Add the cheapest return flight to your cart in one click.</p>
     </div>
 </section>
 
 <!-- Footer -->
 <footer class="mt-auto bg-blue-950 text-blue-200 text-center text-sm py-6">
-    &copy; 2026 Skyward Airlines &middot; CS425 Final Project
+    &copy; 2026 Ally Airlines &middot; CS425 Final Project
 </footer>
 
 <!-- Customer login modal -->
@@ -133,12 +134,7 @@
                 <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password"
                        class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
             </div>
-            <div class="flex items-center justify-between text-sm mb-5">
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="remember"> Remember me
-                </label>
-                <a href="#" class="text-sky-600 hover:underline">Forgot password?</a>
-            </div>
+            <div class="mb-5"></div>
             <button type="submit" id="loginSubmit" class="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-md">
                 Log in
             </button>

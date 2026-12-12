@@ -1,4 +1,4 @@
-// Skyward Airlines - flight status page (jQuery)
+// Ally Airlines - flight status page (jQuery)
 
 $(function () {
     const $msg = $('#statusMsg');

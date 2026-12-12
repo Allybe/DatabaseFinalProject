@@ -3,10 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Flights - Skyward Airlines</title>
+    <title>Flights - Ally Airlines</title>
 
     <!-- Tailwind CSS (browser build) -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Work Sans from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Make Tailwind's font-sans (used on <body>) Work Sans -->
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+        }
+    </style>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-4.1.0.min.js"></script>
     <!-- Page scripts -->
@@ -21,10 +31,9 @@
 <header class="bg-blue-950 text-white">
     <div class="max-w-6xl mx-auto h-16 px-4 flex items-center justify-between">
         <a href="/" class="text-xl font-bold tracking-wide">
-            Skyward<span class="text-sky-300">Airlines</span>
+            Ally<span class="text-sky-300">Airlines</span>
         </a>
         <nav class="flex items-center gap-6 text-sm">
-            <a href="/status" class="hidden sm:inline text-blue-100 hover:text-white">Flight Status</a>
             <button id="openCart" type="button" class="relative text-blue-100 hover:text-white" aria-label="Cart">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
@@ -93,11 +102,22 @@
                 </div>
             </div>
 
+            <div class="flex flex-wrap items-center gap-3 mt-4 text-sm">
+                <span class="inline-flex items-center gap-2">
+                    <label for="bookSort">Sort by</label>
+                    <select id="bookSort" class="border border-slate-300 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <option value="time">Departure time</option>
+                        <option value="price">Lowest economy price</option>
+                    </select>
+                </span>
+            </div>
+
             <p id="bookSearchMsg" class="mt-4 text-sm text-slate-500"></p>
         </form>
 
         <!-- Search results go here (filled in by js/flights.js) -->
         <div id="bookResults" class="mt-6"></div>
+
     </div>
 
     <!-- Tab: Account (filled in by js/account.js) -->
@@ -188,19 +208,38 @@
 
 <!-- Footer -->
 <footer class="mt-auto bg-blue-950 text-blue-200 text-center text-sm py-6">
-    &copy; 2026 Skyward Airlines &middot; CS425 Final Project
+    &copy; 2026 Ally Airlines &middot; CS425 Final Project
 </footer>
+
+<!-- Flight info popup (filled in by js/flights.js) -->
+<div id="flightInfoOverlay" class="hidden fixed inset-0 z-20 bg-blue-950/60 items-center justify-center p-4 overflow-y-auto" aria-hidden="true">
+    <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-md p-8 my-8" role="dialog" aria-labelledby="flightInfoTitle">
+        <button id="closeFlightInfo" class="absolute top-3 right-4 text-2xl text-slate-400 hover:text-slate-600" aria-label="Close">&times;</button>
+        <h2 id="flightInfoTitle" class="text-xl font-bold text-blue-950 mb-1"></h2>
+        <p id="flightInfoSubtitle" class="text-sm text-slate-500 mb-4"></p>
+        <dl id="flightInfoDetails" class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm"></dl>
+    </div>
+</div>
 
 <!-- Checkout popup: everything in the cart becomes one booking (filled in by js/flights.js) -->
 <div id="bookingOverlay" class="hidden fixed inset-0 z-10 bg-blue-950/60 items-center justify-center p-4 overflow-y-auto" aria-hidden="true">
-    <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-lg p-8 my-8" role="dialog" aria-labelledby="bookingTitle">
+    <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-5xl p-6 md:p-8 my-8 md:max-h-[90vh] flex flex-col" role="dialog" aria-labelledby="bookingTitle">
         <button id="closeBooking" class="absolute top-3 right-4 text-2xl text-slate-400 hover:text-slate-600" aria-label="Close">&times;</button>
 
         <h2 id="bookingTitle" class="text-xl font-bold text-blue-950 mb-4">Checkout</h2>
 
-        <!-- Flights in the cart, each with its own class -->
-        <div id="cartItems" class="grid gap-3 mb-5"></div>
+        <!-- Two columns: flights on the left (scrolls), payment + confirm on the right -->
+        <div class="grid md:grid-cols-2 gap-6 flex-1 min-h-0">
 
+        <!-- Left: flights in the cart, each with its own class -->
+        <div class="flex flex-col min-h-0">
+            <p class="text-xs font-semibold uppercase text-slate-500 mb-2">Your flights</p>
+            <div id="cartItems" class="grid gap-3 content-start overflow-y-auto max-h-72 md:max-h-none md:flex-1 pr-1"></div>
+        </div>
+
+        <!-- Right: payment, then total + confirm at the bottom -->
+        <div class="flex flex-col min-h-0">
+        <div class="overflow-y-auto flex-1 pr-1">
         <div id="checkoutPayment">
 
         <!-- Payment method -->
@@ -257,14 +296,16 @@
                 <p id="addressMsg" class="mt-2 text-sm min-h-5"></p>
             </div>
 
-            <button type="button" id="saveCard" class="mt-3 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3 py-2 rounded-md">Save card</button>
+            <button type="button" id="saveCard" class="block mt-3 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3 py-2 rounded-md">Save card</button>
             <p id="cardMsg" class="mt-2 text-sm min-h-5"></p>
         </div>
 
         </div>
 
+        </div>
+
         <!-- Total + confirm -->
-        <div class="flex items-center justify-between border-t border-slate-200 mt-6 pt-4">
+        <div class="flex items-center justify-between border-t border-slate-200 mt-4 pt-4">
             <div>
                 <p class="text-xs uppercase font-semibold text-slate-500">Total</p>
                 <p id="bookingTotal" class="text-2xl font-bold text-blue-950"></p>
@@ -274,6 +315,8 @@
             </button>
         </div>
         <p id="bookingMsg" class="mt-3 text-sm min-h-5"></p>
+        </div>
+        </div>
     </div>
 </div>
 
