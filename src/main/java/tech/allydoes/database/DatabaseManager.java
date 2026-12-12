@@ -536,4 +536,160 @@ public class DatabaseManager {
         }
         return statements;
     }
+
+    // ---------- Bookings ----------
+
+    /** One flight the customer wants in a booking, with its class ('FIRST' or 'ECONOMY'). */
+    public record BookingItem(UUID flightId, String seatClass) {
+    }
+
+    /** A flight inside a booking: the flight, its route and the class booked. */
+    public record BookedFlight(FlightResult flight, String from, String to, String seatClass) {
+    }
+
+    public record Booking(UUID id, UUID paymentId, List<BookedFlight> flights) {
+    }
+
+    /** Thrown by createBooking when a flight can't be booked (full, departed or missing). Nothing is saved. */
+    public static class BookingException extends Exception {
+        public BookingException(String message) {
+            super(message);
+        }
+    }
+
+    /**
+     * Creates one booking (Queries.ADD_BOOKING) with a booking_flights row per item
+     * (Queries.ADD_BOOKING_FLIGHTS_FIRST_CLASS / _ECO_CLASS), all in ONE transaction: if any flight is full
+     * or has already left, everything is rolled back and BookingException says which flight.
+     *
+     * Capacity: the insert only happens if the seats already booked in that class are fewer than the
+     * flight's capacity. Queries.LOCK_FLIGHT (SELECT ... FOR UPDATE) locks the flight row first, so two
+     * people booking the last seat at the same time can't both get it: the second waits, then sees it full.
+     * Flights are locked in id order so two bookings sharing flights can't deadlock.
+     *
+     * The payment_owned_by_customer foreign key rejects a card that isn't this customer's (SQLState 23503).
+     */
+    public UUID createBooking(UUID customerId, UUID paymentId, List<BookingItem> items) throws SQLException, BookingException {
+        List<BookingItem> sorted = new ArrayList<>(items);
+        sorted.sort(Comparator.comparing(BookingItem::flightId));
+
+        try (Connection connection = getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                UUID bookingId;
+                try (PreparedStatement statement = connection.prepareStatement(Queries.ADD_BOOKING, new String[] {"id"})) {
+                    statement.setObject(1, customerId);
+                    statement.setObject(2, paymentId);
+                    statement.executeUpdate();
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        keys.next();
+                        bookingId = keys.getObject(1, UUID.class);
+                    }
+                }
+
+                for (BookingItem item : sorted) {
+                    try (PreparedStatement lock = connection.prepareStatement(Queries.LOCK_FLIGHT)) {
+                        lock.setObject(1, item.flightId());
+                        try (ResultSet result = lock.executeQuery()) {
+                            if (!result.next()) {
+                                throw new BookingException("One of the flights in your cart no longer exists.");
+                            }
+                        }
+                    }
+                    BookedFlight flight = getFlight(connection, item.flightId(), item.seatClass());
+                    String name = flight.flight().airlineCode() + " " + flight.flight().flightNumber();
+                    if (!flight.flight().departureTime().isAfter(OffsetDateTime.now())) {
+                        throw new BookingException(name + " has already departed.");
+                    }
+
+                    boolean first = item.seatClass().equals("FIRST");
+                    try (PreparedStatement insert = connection.prepareStatement(
+                            first ? Queries.ADD_BOOKING_FLIGHTS_FIRST_CLASS : Queries.ADD_BOOKING_FLIGHTS_ECO_CLASS)) {
+                        insert.setObject(1, bookingId);
+                        insert.setObject(2, item.flightId());
+                        insert.setObject(3, item.flightId());
+                        insert.setObject(4, item.flightId());
+                        if (insert.executeUpdate() == 0) {
+                            throw new BookingException(name + " has no " + (first ? "first class" : "economy")
+                                    + " seats left.");
+                        }
+                    }
+                }
+
+                connection.commit();
+                return bookingId;
+            } catch (SQLException | BookingException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /** One flight by id with its route, using Queries.GET_FLIGHT. */
+    private BookedFlight getFlight(Connection connection, UUID flightId, String seatClass) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(Queries.GET_FLIGHT)) {
+            statement.setObject(1, flightId);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                String airlineCode = result.getString("airline_code");
+                FlightResult flight = new FlightResult(
+                        result.getObject("id", UUID.class),
+                        result.getInt("flight_number"),
+                        result.getObject("flight_date", LocalDate.class),
+                        result.getInt("first_class_capacity"),
+                        result.getInt("economy_class_capacity"),
+                        result.getInt("first_class_price"),
+                        result.getInt("economy_class_price"),
+                        result.getObject("departure_time", OffsetDateTime.class),
+                        result.getObject("arrival_time", OffsetDateTime.class),
+                        airlineCode,
+                        getAirline(connection, airlineCode));
+                return new BookedFlight(flight, result.getString("departing_airport_iata_code"),
+                        result.getString("arrival_airport_iata_code"), seatClass);
+            }
+        }
+    }
+
+    /**
+     * The customer's bookings, using Queries.GET_CUSTOMER_BOOKINGS, then Queries.GET_BOOKINGS_FLIGHTS and
+     * Queries.GET_FLIGHT for each booking's flights.
+     */
+    public List<Booking> getBookings(UUID customerId) throws SQLException {
+        List<Booking> bookings = new ArrayList<>();
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.GET_CUSTOMER_BOOKINGS)) {
+            statement.setObject(1, customerId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    UUID bookingId = result.getObject("id", UUID.class);
+                    List<BookedFlight> flights = new ArrayList<>();
+                    try (PreparedStatement flightsStatement = connection.prepareStatement(Queries.GET_BOOKINGS_FLIGHTS)) {
+                        flightsStatement.setObject(1, bookingId);
+                        try (ResultSet flightRows = flightsStatement.executeQuery()) {
+                            while (flightRows.next()) {
+                                flights.add(getFlight(connection, flightRows.getObject("flight_id", UUID.class),
+                                        flightRows.getString("class")));
+                            }
+                        }
+                    }
+                    flights.sort(Comparator.comparing(f -> f.flight().departureTime()));
+                    bookings.add(new Booking(bookingId, result.getObject("payment_id", UUID.class), flights));
+                }
+            }
+        }
+        return bookings;
+    }
+
+    /**
+     * Cancels one of the customer's bookings using Queries.CANCEL_BOOKING (matches id AND customer id).
+     * booking_flights rows go with it (ON DELETE CASCADE), which frees the seats. Returns false if no match.
+     */
+    public boolean cancelBooking(UUID customerId, UUID bookingId) throws SQLException {
+        try (Connection connection = getConnection();
+             PreparedStatement statement = connection.prepareStatement(Queries.CANCEL_BOOKING)) {
+            statement.setObject(1, bookingId);
+            statement.setObject(2, customerId);
+            return statement.executeUpdate() == 1;
+        }
+    }
 }

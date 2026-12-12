@@ -18,6 +18,17 @@ public class Queries {
 
     public static final String GET_FLIGHTS_FROM_TO = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code FROM flight WHERE departing_airport_iata_code = ? AND arrival_airport_iata_code = ? LIMIT 10";
     public static final String GET_FLIGHTS_FROM_TO_BEFORE_AFTER = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code FROM flight WHERE departing_airport_iata_code = ? AND arrival_airport_iata_code = ? AND flight_date >= ? AND flight_date < ?";
+    public static final String GET_FLIGHT = "SELECT id, flight_number, flight_date, first_class_capacity, economy_class_capacity, first_class_price, economy_class_price, departure_time, arrival_time, airline_code, departing_airport_iata_code, arrival_airport_iata_code FROM flight WHERE id = ?";
+    public static final String LOCK_FLIGHT = "SELECT id FROM flight WHERE id = ? FOR UPDATE";
+
+    public static final String ADD_BOOKING = "INSERT INTO bookings (customer_id, payment_id) VALUES (?, ?)";
+    public static final String ADD_BOOKING_FLIGHTS_FIRST_CLASS = "INSERT INTO booking_flights (booking_id, flight_id, class) SELECT ?, ?, 'FIRST' WHERE (SELECT COUNT(*) FROM booking_flights WHERE flight_id = ? AND class = 'FIRST') < (SELECT first_class_capacity FROM flight WHERE id = ?)";
+    public static final String ADD_BOOKING_FLIGHTS_ECO_CLASS = "INSERT INTO booking_flights (booking_id, flight_id, class) SELECT ?, ?, 'ECONOMY' WHERE (SELECT COUNT(*) FROM booking_flights WHERE flight_id = ? AND class = 'ECONOMY') < (SELECT economy_class_capacity FROM flight WHERE id = ?)";
+
+    public static final String GET_CUSTOMER_BOOKINGS = "SELECT id, customer_id, payment_id FROM bookings WHERE customer_id = ?";
+    public static final String GET_BOOKINGS_FLIGHTS = "SELECT flight_id, class FROM booking_flights WHERE booking_id = ?";
+
+    public static final String CANCEL_BOOKING = "DELETE FROM bookings WHERE id = ? AND customer_id = ?";
 
     public static final String GET_AIRLINE = "SELECT code, display_name, country FROM airline WHERE code = ?";
 }

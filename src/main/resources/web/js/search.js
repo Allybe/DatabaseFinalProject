@@ -40,8 +40,12 @@ window.FlightSearch = (function () {
         '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" ' +
         'transform="rotate(90 12 12)"/></svg>';
 
-    /** One result card. Built with .text() so database values can't inject HTML. */
-    function renderFlight(flight, from, to, onBook) {
+    /**
+     * One flight card. Built with .text() so database values can't inject HTML.
+     * options.showPrices (default true): false hides prices and seat counts (used by My flights).
+     */
+    function renderFlight(flight, from, to, onBook, options) {
+        const showPrices = !options || options.showPrices !== false;
         const departs = new Date(flight.departure_time);
         const arrives = new Date(flight.arrival_time);
         const daysLater = Math.round((new Date(arrives).setHours(0, 0, 0, 0) - new Date(departs).setHours(0, 0, 0, 0)) / 86400000);
@@ -98,7 +102,7 @@ window.FlightSearch = (function () {
         );
 
         const $card = $('<div>', { class: 'bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4' + (status === 'Landed' ? ' opacity-70' : '') })
-            .append($airline, $times, $prices);
+            .append($airline, $times, showPrices ? $prices : null);
 
         // Only flights that haven't taken off yet can be booked
         if (onBook && status === 'Scheduled') {
@@ -185,5 +189,5 @@ window.FlightSearch = (function () {
             });
     }
 
-    return { loadAirports: loadAirports, initDateRange: initDateRange, search: search, formatDuration: formatDuration, money: money, timeFormat: timeFormat, dateFormat: dateFormat };
+    return { loadAirports: loadAirports, initDateRange: initDateRange, search: search, renderFlight: renderFlight, formatDuration: formatDuration, money: money, timeFormat: timeFormat, dateFormat: dateFormat };
 })();

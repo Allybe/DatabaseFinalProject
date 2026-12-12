@@ -12,9 +12,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import tech.allydoes.database.DatabaseManager;
 import tech.allydoes.web.GET.AddressesHandler;
+import tech.allydoes.web.GET.BookingsHandler;
 import tech.allydoes.web.GET.AirportsHandler;
 import tech.allydoes.web.GET.PaymentMethodsHandler;
 import tech.allydoes.web.POST.AddAddressHandler;
+import tech.allydoes.web.POST.AddBookingHandler;
+import tech.allydoes.web.POST.CancelBookingHandler;
 import tech.allydoes.web.POST.DeleteAddressHandler;
 import tech.allydoes.web.POST.DeletePaymentMethodHandler;
 import tech.allydoes.web.POST.UpdatePaymentMethodHandler;
@@ -57,6 +60,9 @@ public class HttpServerHandler extends SimpleChannelInboundHandler<FullHttpReque
                 new AddPaymentMethodHandler(databaseManager),
                 new UpdatePaymentMethodHandler(databaseManager),
                 new DeletePaymentMethodHandler(databaseManager),
+                new BookingsHandler(databaseManager),
+                new AddBookingHandler(databaseManager),
+                new CancelBookingHandler(databaseManager),
                 new StaticFileHandler("/js/search.js", "/web/js/search.js", "application/javascript; charset=utf-8"),
                 new StaticFileHandler("/js/cart.js", "/web/js/cart.js", "application/javascript; charset=utf-8"),
                 new StaticFileHandler("/flights", "/web/flights.html", "text/html; charset=utf-8"),

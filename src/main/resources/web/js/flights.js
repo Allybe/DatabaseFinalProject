@@ -263,20 +263,95 @@ $(function () {
             .fail(function (xhr) { setMessage($cardMsg, errorText(xhr), true); });
     });
 
+    /** Books everything in the cart as ONE booking via POST /bookings/add, paid with the chosen card. */
     $('#confirmBooking').on('click', function () {
-        // TODO: POST the cart to a /bookings endpoint, e.g.
-        // $.post('/bookings', {
-        //     payment_id: $('#bookingCard').val(),
-        //     flights: JSON.stringify(Cart.get().map(item => ({ flight_id: item.id, class: item.seat_class })))
-        // }).done(function () { Cart.clear(); ... });
-        // The server should insert the bookings row and every booking_flights row in ONE transaction,
-        // and check each flight still has a free seat in that class (the capacity rule the grader mentioned).
+        const items = Cart.get();
+        const paymentId = $('#bookingCard').val();
+        if (items.length === 0) { setMessage($bookingMsg, 'Your cart is empty.', true); return; }
+        if (!paymentId) { setMessage($bookingMsg, 'Add a card to pay with first.', true); return; }
+
+        const $button = $(this).prop('disabled', true).text('Booking...');
+        $.post('/bookings/add', {
+            payment_id: paymentId,
+            flights: JSON.stringify(items.map(item => ({ flight_id: item.id, class: item.seat_class })))
+        }).done(function () {
+            Cart.clear();
+            closeCheckout();
+            showTab('myFlights');
+            loadMyFlights('Booked! Your flights are below.');
+        }).fail(function (xhr) {
+            setMessage($bookingMsg, xhr.status >= 400 && xhr.status < 500 && xhr.responseText
+                ? xhr.responseText : 'Something went wrong. Please try again.', true);
+        }).always(function () {
+            $button.prop('disabled', false).text('Confirm booking');
+        });
     });
 
     // ---------- My flights ----------
 
-    // TODO: load the flights here once the query/endpoint exists, e.g.
-    // $.getJSON('/flights/list').done(function (flights) { ... });
-    // No need to send the customer id: the endpoint gets the customer from the session cookie
-    // with SessionManager.getCustomer(request), so nobody can ask for someone else's flights.
+    /**
+     * Lists every booked flight from GET /bookings, soonest first. The server groups by flight, so
+     * two bookings on the same flight show as one flight with two seats.
+     */
+    function loadMyFlights(message) {
+        const $list = $('#flightsList');
+        $.getJSON('/bookings').done(function (entries) {
+            $list.empty().removeClass('bg-white shadow-sm p-6 text-slate-500 rounded-xl').addClass('grid gap-4');
+            if (message) {
+                $list.append($('<p>', { class: 'text-sm text-green-700' }).text(message));
+            }
+            if (entries.length === 0) {
+                $list.append($('<div>', { class: 'bg-white rounded-xl shadow-sm p-6 text-slate-500' })
+                    .text('No flights booked yet. Use "Book a flight" to find one.'));
+                return;
+            }
+            entries.forEach(function (entry) {
+                const flight = entry.flight;
+                const upcoming = new Date(flight.departure_time) > new Date();
+                const $card = FlightSearch.renderFlight(flight, flight.from, flight.to, null, { showPrices: false });
+
+                const $seats = $('<div>', { class: 'basis-full border-t border-slate-100 pt-3' }).append(
+                    $('<p>', { class: 'text-xs font-semibold uppercase text-slate-500 mb-2' })
+                        .text(entry.seats.length + (entry.seats.length === 1 ? ' seat' : ' seats'))
+                );
+                entry.seats.forEach(function (seat, i) {
+                    const $row = $('<div>', { class: 'flex items-center justify-between text-sm py-1' }).append(
+                        $('<span>').text('Seat ' + (i + 1) + ' \u00b7 ' + (seat.seat_class === 'FIRST' ? 'First class' : 'Economy')
+                            + ' \u00b7 Booking ' + seat.booking_id.slice(0, 8).toUpperCase())
+                    );
+                    if (upcoming) {
+                        $row.append(cancelButton(seat));
+                    }
+                    $seats.append($row);
+                });
+                $list.append($card.append($seats));
+            });
+        }).fail(function () {
+            $list.text('Could not load your flights.');
+        });
+    }
+
+    /** Cancel needs two clicks so a stray click can't cancel a trip. Cancelling removes the whole booking. */
+    function cancelButton(seat) {
+        const label = seat.flights_in_booking > 1
+            ? 'Cancel booking (' + seat.flights_in_booking + ' flights)'
+            : 'Cancel booking';
+        let armed = false;
+        const $button = $('<button>', { type: 'button', class: 'text-red-600 hover:underline' }).text(label);
+        return $button.on('click', function () {
+            if (!armed) {
+                armed = true;
+                $button.text('Click again to cancel').addClass('font-semibold');
+                setTimeout(function () { armed = false; $button.text(label).removeClass('font-semibold'); }, 4000);
+                return;
+            }
+            $.post('/bookings/cancel', { id: seat.booking_id })
+                .done(function () { loadMyFlights('Booking cancelled.'); })
+                .fail(function (xhr) {
+                    $button.text(xhr.status >= 400 && xhr.status < 500 && xhr.responseText ? xhr.responseText : 'Could not cancel.');
+                });
+        });
+    }
+
+    loadMyFlights();
 });
