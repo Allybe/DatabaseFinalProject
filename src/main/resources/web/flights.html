@@ -78,7 +78,7 @@
         <form id="bookSearchForm" class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-lg font-semibold mb-4">Find a flight</h2>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                 <div>
                     <label for="bookFrom" class="block text-xs font-semibold uppercase text-slate-500 mb-1">From</label>
                     <select id="bookFrom" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"><option value="">Loading airports...</option></select>
@@ -94,6 +94,10 @@
                 <div>
                     <label for="bookReturn" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Latest date</label>
                     <input id="bookReturn" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div>
+                    <label for="bookReturnDate" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Return date <span class="normal-case font-normal">(optional)</span></label>
+                    <input id="bookReturnDate" type="date" class="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500">
                 </div>
                 <div>
                     <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold px-4 py-2 rounded-md">

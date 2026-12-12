@@ -73,38 +73,56 @@ $(function () {
         const latest = $('#bookReturn').val();
         const sort = $('#bookSort').val();
 
-        // One search the other way (to -> from, cheapest first) covering every possible return date;
-        // each outbound card then picks the cheapest one that fits after it lands
+        const returnDate = $('#bookReturnDate').val();   // optional
+        if (returnDate && earliest && returnDate < earliest) {
+            $('#bookResults').empty();
+            $('#bookSearchMsg').text("The return date can't be before the earliest date.").addClass('text-red-600');
+            return;
+        }
+
+        // One search the other way (to -> from, cheapest first): on the return date if one is picked,
+        // otherwise covering every date up to 14 days after the latest date. Each outbound card then
+        // picks the cheapest one that fits after it lands.
         const returns = from && to && from !== to && earliest && latest && latest >= earliest
-            ? $.getJSON('/flights/search', { from: to, to: from, start: earliest, end: addDays(latest, RETURN_WINDOW_DAYS), sort: 'price' })
+            ? $.getJSON('/flights/search', {
+                from: to, to: from,
+                start: returnDate || earliest,
+                end: returnDate || addDays(latest, RETURN_WINDOW_DAYS),
+                sort: 'price'
+            })
             : $.Deferred().reject();
 
         FlightSearch.search(from, to, earliest, latest, $('#bookResults'), $('#bookSearchMsg'), addToCart, sort,
-            function (outbound, $card) { addReturnButtons(outbound, from, to, $card, returns); });
+            function (outbound, $card) { addReturnButtons(outbound, from, to, $card, returns, returnDate); });
     });
 
-    /** Cheapest bookable return that leaves 2h-14 days after the outbound lands, or undefined. */
-    function cheapestReturn(outbound, returnFlights) {
+    /**
+     * Cheapest bookable return that leaves at least 2h after the outbound lands, or undefined.
+     * Without a return date it must also leave within 14 days (with one, the search already picked the day).
+     */
+    function cheapestReturn(outbound, returnFlights, returnDate) {
         const landed = new Date(outbound.arrival_time).getTime();
         return returnFlights.find(function (r) {   // already sorted cheapest first
             const leaves = new Date(r.departure_time).getTime();
             return leaves >= landed + RETURN_MIN_GAP_MS
-                && leaves <= landed + RETURN_WINDOW_DAYS * 86400000
+                && (returnDate || leaves <= landed + RETURN_WINDOW_DAYS * 86400000)
                 && r.economy_class_seats_left > 0;
         });
     }
 
     /** "Add cheapest return flight ($xxx)" + an info button, under an outbound card. */
-    function addReturnButtons(outbound, from, to, $card, returns) {
+    function addReturnButtons(outbound, from, to, $card, returns, returnDate) {
         const $row = $('<div>', { class: 'basis-full flex flex-wrap items-center justify-end gap-3 text-sm' })
             .append($('<span>', { class: 'text-slate-400' }).text('Finding the cheapest return...'));
         $card.append($row);
 
         returns.done(function (returnFlights) {
-            const back = cheapestReturn(outbound, returnFlights);
+            const back = cheapestReturn(outbound, returnFlights, returnDate);
             $row.empty();
             if (!back) {
-                $row.append($('<span>', { class: 'text-slate-400' }).text('No return flight within ' + RETURN_WINDOW_DAYS + ' days'));
+                $row.append($('<span>', { class: 'text-slate-400' }).text(returnDate
+                    ? 'No return flight on ' + FlightSearch.dateFormat.format(new Date(returnDate + 'T12:00:00'))
+                    : 'No return flight within ' + RETURN_WINDOW_DAYS + ' days'));
                 return;
             }
             const $add = $('<button>', { type: 'button', class: 'border border-sky-600 text-sky-700 hover:bg-sky-50 font-semibold px-3 py-1.5 rounded-md' })
